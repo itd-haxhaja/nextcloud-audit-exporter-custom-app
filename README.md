@@ -151,10 +151,11 @@ Then run `python python/main.py`. The exporter will:
 2. Iterate the available endpoints with pagination (`limit=100`)
 3. Write one CSV per domain into the `csv/` folder:
    `nextcloud_users.csv`, `nextcloud_groups.csv`,
-   `nextcloud_group_memberships.csv`, `nextcloud_shares.csv`, and
+   `nextcloud_group_memberships.csv`, `nextcloud_teams.csv`,
+   `nextcloud_team_memberships.csv`, `nextcloud_shares.csv`, and
    conditionally `nextcloud_group_folders.csv`,
    `nextcloud_group_folder_acls.csv`, `nextcloud_external_storage.csv`,
-   `nextcloud_ldap_mappings.csv`, `nextcloud_activity.csv`
+   `nextcloud_ldap_mappings.csv` (the activity endpoint is not used by the exporter)
 
 ### Direct API usage
 
@@ -250,8 +251,9 @@ directly from the database, and the rate limit had never been enforced.
   the reverse proxy.
 - External storage config keys matching `password`, `secret`, `key` or
   `token` are automatically replaced with `***REDACTED***` server-side.
-- Public-link tokens and link passwords (`token`, `shareWith` of link/mail shares) are
+- Public-link tokens and link passwords (`token`, `shareWith` of link shares) are
   never exported (`***REDACTED***`): they are access credentials, not permissions.
+  `shareWith` of a mail share is the recipient's e-mail address and is exported.
 - Share `path` is the owner's node path (`/<owner>/files/…`); activity entries cover the
   types `file_created`, `file_changed`, `file_deleted`, `shared`, `remote_share` and are
   capped at 10 000 rows per export window (use `since` to narrow it).
@@ -284,8 +286,8 @@ make test-exporter-noapp NC_IMAGE=nextcloud:34   # vanilla instance → users/gr
 # Or step by step (leaves the instance running at http://localhost:8080):
 make start-nc     # start the containers (docker compose or podman compose)
 make wait-nc      # block until Nextcloud is installed
-make seed         # deploy the app + seed 10 users / 5 groups / 50 shares /
-                  # 2 group folders / 1 external mount (idempotent; re-running
+make seed         # deploy the app + seed 10 users / 5 groups / 1 team / 52 shares /
+                  # 3 group folders / 1 external mount (idempotent; re-running
                   # only redeploys the app code)
 make stop-nc      # tear down containers and volumes (required before
                   # switching NC_IMAGE — the DB volume can't be downgraded)

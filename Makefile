@@ -61,7 +61,7 @@ wait-nc: ## Wait until the Nextcloud instance answers on NC_URL
 	  || { echo "Nextcloud did not come up — container log:"; $(COMPOSE) -f $(COMPOSE_FILE) logs --tail 30 nextcloud; exit 1; }
 	@echo "Nextcloud is up."
 
-seed: ## Seed the running instance (10 users, 5 groups, 50 shares, 2 group folders, 1 ext mount)
+seed: ## Seed the running instance (10 users, 5 groups, 1 team, 52 shares, 3 group folders, 1 ext mount)
 	NC_URL=$(NC_URL) NC_USER=$(NC_USER) NC_PASS=$(NC_PASS) COMPOSE="$(COMPOSE)" \
 		tests/docker/seed.sh
 

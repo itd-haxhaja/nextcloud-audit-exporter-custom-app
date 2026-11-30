@@ -25,7 +25,10 @@ use OCP\Share\IShare;
  *  - `since` restricts to shares created at or after the given time (stime);
  *  - public-link tokens are credentials and are never exported (`token` is
  *    "***REDACTED***" when a token exists, null otherwise); `shareWith` of link
- *    shares (the password hash) is likewise redacted.
+ *    shares (the password hash on old rows) is likewise redacted;
+ *  - `shareWith` of mail shares is the recipient's e-mail address and is
+ *    exported as it is — the password of a mail share lives in
+ *    oc_share.password, which is never read.
  */
 class ShareExportService {
 
@@ -118,8 +121,9 @@ class ShareExportService {
             }
         }
 
-        // Link/mail shares: share_with holds the (hashed) link password, token is the access credential
-        $isLink    = in_array($shareType, [IShare::TYPE_LINK, IShare::TYPE_EMAIL], true);
+        // Link shares: share_with held the (hashed) link password on old rows; the token is
+        // the access credential. Mail shares keep share_with: it is the recipient's address.
+        $isLink    = $shareType === IShare::TYPE_LINK;
         $shareWith = $isLink && !empty($row['share_with']) ? '***REDACTED***' : $row['share_with'];
         $token     = !empty($row['token']) ? '***REDACTED***' : null;
 

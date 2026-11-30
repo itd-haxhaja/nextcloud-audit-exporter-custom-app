@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
  *
  * Requires a running, seeded Nextcloud (make start-nc + make seed, or simply
  * make test-integration). Assertions are aligned with tests/docker/seed.sh:
- * 10 users, 5 groups, 50 shares, 2 group folders, 1 external mount.
+ * 10 users, 5 groups, 52 shares, 1 team, 3 group folders, 1 external mount.
  */
 final class ExportApiTest extends TestCase {
 
@@ -232,6 +232,11 @@ final class ExportApiTest extends TestCase {
         // Link shares must carry a token
         $link = current(array_filter($shares, fn ($s) => (int)$s['shareType'] === 3));
         $this->assertNotEmpty($link['token']);
+
+        // Mail shares carry the recipient's address — it is no credential and must not be redacted
+        $mail = current(array_filter($shares, fn ($s) => (int)$s['shareType'] === 4));
+        $this->assertNotFalse($mail, 'seed creates one mail share');
+        $this->assertSame('mail.recipient@example.org', $mail['shareWith']);
     }
 
     // -------------------------------------------------------------------------
@@ -244,7 +249,7 @@ final class ExportApiTest extends TestCase {
         }
 
         [$folders, $total] = self::fetchAll('/export/groupfolders');
-        $this->assertGreaterThanOrEqual(2, $total);
+        $this->assertGreaterThanOrEqual(3, $total);
 
         $byMount = array_column($folders, null, 'mount_point');
         $this->assertArrayHasKey('Finance', $byMount);

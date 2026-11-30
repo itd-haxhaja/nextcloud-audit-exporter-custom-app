@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file (Keep a Changelog format).
 
+## [1.1.3] - 2026-11-27
+
+### Fixed
+- Shares: `shareWith` of mail shares (share type 4) was replaced with `***REDACTED***`. The field
+  holds the recipient's e-mail address, not a password, and is exported now. Tokens and
+  `shareWith` of public links stay redacted.
+
 ## [1.1.2] - 2026-11-19
 
 ### Changed

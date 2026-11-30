@@ -22,8 +22,10 @@ This target:
    `groupfolders`, and seeds:
    - 10 users (`user0`–`user9`; 0–4 intern `@itdesign.at`, 5–9 extern; `user9` disabled),
    - 5 groups + an `auditors` group (`user8`) wired to `audit_export.allowed_group`,
-   - 50 shares (2 user + 2 group + 1 link share per user),
-   - 2 group folders (`Finance` with ACL enabled + one ACL rule, `Projects` with 1 GB quota),
+   - 50 shares (2 user + 2 group + 1 link share per user) + 1 team share and 1 mail share of `user0`,
+   - 1 team `SeedTeam` (owner `user0`; members `user1`, `group2` and an e-mail address),
+   - 3 group folders (`Finance` with ACL enabled + one ACL rule, `Projects` with 1 GB quota,
+     `TeamFolder` assigned to `SeedTeam`),
    - 1 external storage mount (`/ExtData`, local backend),
 4. runs this PHPUnit suite (`phpunit.integration.xml`),
 5. tears the stack down (`make stop-nc`). On failure the stack is left

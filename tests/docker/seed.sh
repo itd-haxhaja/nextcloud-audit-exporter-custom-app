@@ -6,7 +6,10 @@
 #   - 5 groups   (group0..group4, users spread across them, user0 subadmin of group0)
 #     + an "auditors" group (user8) set as audit_export.allowed_group
 #   - 50 shares  (5 per user: user shares, group shares, public links)
-#   - 2 group folders (Finance + Projects, Finance with ACL enabled)
+#     + 1 team share and 1 mail share of user0 (= 52)
+#   - 1 team     (SeedTeam, owner user0; members user1, group2 and an e-mail address)
+#   - 3 group folders (Finance + Projects, Finance with ACL enabled; TeamFolder
+#     assigned to SeedTeam)
 #   - 1 external storage mount (/ExtData, local backend)
 #
 # Also enables the apps needed by the audit_export optional modules:
@@ -182,7 +185,34 @@ done
 rm -f "$tmpfile"
 
 # ---------------------------------------------------------------------------
-# 4. Disable user9 (AFTER its shares were created, so the count stays at 50)
+# 3b. Team (circle) of user0 + one team share + one mail share (= 52 shares)
+# ---------------------------------------------------------------------------
+
+step "Creating team SeedTeam (user1, group2, one e-mail member), 1 team share, 1 mail share"
+pass0="${USER_PASS_PREFIX}0"
+TEAM_ID=$(curl -s -u "user0:${pass0}" -H "OCS-APIRequest: true" -H "Accept: application/json" \
+    -X POST "$NC_URL/ocs/v2.php/apps/circles/circles" -d "name=SeedTeam" \
+    | sed -n 's/.*"data":{"id":"\([A-Za-z0-9]*\)".*/\1/p')
+if [ -n "$TEAM_ID" ]; then
+    team_member() { # team_member ID TYPE — type 1 = user, 2 = group, 4 = e-mail
+        ocs_as user0 "$pass0" POST "/ocs/v2.php/apps/circles/circles/${TEAM_ID}/members" \
+            -d "userId=$1" -d "type=$2"
+    }
+    team_member user1 1
+    team_member group2 2
+    team_member team.guest@example.org 4
+    ocs_as user0 "$pass0" POST /ocs/v2.php/apps/files_sharing/api/v1/shares \
+        -d "path=/doc_0_0.txt" -d "shareType=7" -d "shareWith=${TEAM_ID}"
+    echo "    SeedTeam (id $TEAM_ID), shared doc_0_0.txt with it"
+else
+    echo "    WARNING: could not create the team (Teams/circles app disabled?)"
+fi
+ocs_as user0 "$pass0" POST /ocs/v2.php/apps/files_sharing/api/v1/shares \
+    -d "path=/doc_0_1.txt" -d "shareType=4" -d "shareWith=mail.recipient@example.org"
+echo "    mail share of doc_0_1.txt to mail.recipient@example.org"
+
+# ---------------------------------------------------------------------------
+# 4. Disable user9 (AFTER its shares were created, so the count stays at 52)
 # ---------------------------------------------------------------------------
 
 step "Disabling user9"
@@ -204,6 +234,12 @@ if [ "$SEED_WITH_APP" = "1" ] && occ app:list | grep -q groupfolders; then
     occ groupfolders:permissions "$fid1" --group group2 / -- +read -share \
         || echo "    WARNING: could not create ACL rule (occ syntax mismatch?)"
     echo "    Finance (id $fid1, group0, ACL on), Projects (id $fid2, group1, 1GB quota)"
+    if [ -n "${TEAM_ID:-}" ]; then
+        # a group folder takes a team id in place of a group id
+        fid3=$(occ groupfolders:create TeamFolder | tr -dc '0-9')
+        occ groupfolders:group "$fid3" "$TEAM_ID"
+        echo "    TeamFolder (id $fid3, team SeedTeam)"
+    fi
 else
     step "Skipping group folders (app not installed)"
 fi
